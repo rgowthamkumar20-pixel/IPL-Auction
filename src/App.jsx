@@ -1,22 +1,17 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { initializeApp, getApps } from 'firebase/app';
-import { getDatabase, ref, onValue, set, update } from 'firebase/database';
+import { getDatabase, ref, onValue, set } from 'firebase/database';
 import {
-  Gavel, Shield, Users, Eye, Trophy, Volume2, VolumeX, Clock,
-  Upload, Play, Pause, RotateCcw, Send, Lock, Unlock, Award,
-  CheckCircle, XCircle, Sparkles, ArrowRightLeft, Download,
-  Search, Share2, Sliders, Crown, AlertTriangle, Maximize2, Minimize2, Plus, Trash2
+  Shield, Eye, Trophy, Volume2, VolumeX, Upload, Play, Pause,
+  RotateCcw, Send, Sparkles, ArrowRightLeft, Search, Share2,
+  Maximize2, Minimize2, Plus, Trash2, KeyRound, UserPlus, Users
 } from 'lucide-react';
 
 // ==========================================
-// FIREBASE CONFIGURATION (Replace with yours)
+// FIREBASE CONFIGURATION (Already Connected)
 // ==========================================
-
-
-// Your web app's Firebase configuration
-// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "AIzaSyDyazz4ixaxCBhix4udy8DpEba8eNfzfYA",
+  apiKey: "AIzaSyDya774ixaxCBhix4udyRDpEba8eNfzfYA",
   authDomain: "ipl-auction-6830e.firebaseapp.com",
   databaseURL: "https://ipl-auction-6830e-default-rtdb.firebaseio.com",
   projectId: "ipl-auction-6830e",
@@ -26,10 +21,8 @@ const firebaseConfig = {
   measurementId: "G-ER8X8Q426X"
 };
 
-
-
 let db = null;
-const isFirebaseConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
 if (isFirebaseConfigured) {
   try {
     const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
@@ -81,26 +74,32 @@ const announceVoice = (text, muted) => {
 };
 
 // ==========================================
-// INITIAL DEFAULT DATA
+// INITIAL DEFAULT DATA (ALL 10 IPL TEAMS)
 // ==========================================
 const DEFAULT_TEAMS = [
-  { id: 'csk', name: 'Chennai Super Kings', short: 'CSK', color: '#FACC15', pin: '1001', owners: ['Owner 1'], primaryOwner: 'Owner 1', purse: 100, logo: '🦁', online: true },
-  { id: 'mi', name: 'Mumbai Indians', short: 'MI', color: '#38BDF8', pin: '1002', owners: ['Owner 2'], primaryOwner: 'Owner 2', purse: 100, logo: '🌀', online: true },
-  { id: 'rcb', name: 'Royal Challengers', short: 'RCB', color: '#EF4444', pin: '1003', owners: ['Owner 3'], primaryOwner: 'Owner 3', purse: 100, logo: '👑', online: true },
-  { id: 'kkr', name: 'Kolkata Knight Riders', short: 'KKR', color: '#A855F7', pin: '1004', owners: ['Owner 4'], primaryOwner: 'Owner 4', purse: 100, logo: '⚔️', online: true },
-  { id: 'srh', name: 'Sunrisers Hyderabad', short: 'SRH', color: '#F97316', pin: '1005', owners: ['Owner 5'], primaryOwner: 'Owner 5', purse: 100, logo: '🦅', online: true },
-  { id: 'rr', name: 'Rajasthan Royals', short: 'RR', color: '#EC4899', pin: '1006', owners: ['Owner 6'], primaryOwner: 'Owner 6', purse: 100, logo: '💎', online: true }
+  { id: 'csk', name: 'Chennai Super Kings', short: 'CSK', color: '#FACC15', pin: '1001', owners: ['Owner 1'], primaryOwner: 'Owner 1', purse: 100, logo: '🦁' },
+  { id: 'mi', name: 'Mumbai Indians', short: 'MI', color: '#38BDF8', pin: '1002', owners: ['Owner 2'], primaryOwner: 'Owner 2', purse: 100, logo: '🌀' },
+  { id: 'rcb', name: 'Royal Challengers Bengaluru', short: 'RCB', color: '#EF4444', pin: '1003', owners: ['Owner 3'], primaryOwner: 'Owner 3', purse: 100, logo: '👑' },
+  { id: 'kkr', name: 'Kolkata Knight Riders', short: 'KKR', color: '#A855F7', pin: '1004', owners: ['Owner 4'], primaryOwner: 'Owner 4', purse: 100, logo: '⚔️' },
+  { id: 'srh', name: 'Sunrisers Hyderabad', short: 'SRH', color: '#F97316', pin: '1005', owners: ['Owner 5'], primaryOwner: 'Owner 5', purse: 100, logo: '🦅' },
+  { id: 'rr', name: 'Rajasthan Royals', short: 'RR', color: '#EC4899', pin: '1006', owners: ['Owner 6'], primaryOwner: 'Owner 6', purse: 100, logo: '💎' },
+  { id: 'dc', name: 'Delhi Capitals', short: 'DC', color: '#3B82F6', pin: '1007', owners: ['Owner 7'], primaryOwner: 'Owner 7', purse: 100, logo: '🐯' },
+  { id: 'pbks', name: 'Punjab Kings', short: 'PBKS', color: '#F43F5E', pin: '1008', owners: ['Owner 8'], primaryOwner: 'Owner 8', purse: 100, logo: '🛡️' },
+  { id: 'lsg', name: 'Lucknow Super Giants', short: 'LSG', color: '#14B8A6', pin: '1009', owners: ['Owner 9'], primaryOwner: 'Owner 9', purse: 100, logo: '⚡' },
+  { id: 'gt', name: 'Gujarat Titans', short: 'GT', color: '#6366F1', pin: '1010', owners: ['Owner 10'], primaryOwner: 'Owner 10', purse: 100, logo: '🔱' }
 ];
 
 const INITIAL_PLAYERS = [
-  { id: 'p1', name: 'Virat Kohli', role: 'BAT', country: 'IND', overseas: false, capped: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p2', name: 'Jasprit Bumrah', role: 'BOWL', country: 'IND', overseas: false, capped: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p3', name: 'Pat Cummins', role: 'BOWL', country: 'AUS', overseas: true, capped: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p4', name: 'Heinrich Klaasen', role: 'WK', country: 'SA', overseas: true, capped: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p5', name: 'Hardik Pandya', role: 'AR', country: 'IND', overseas: false, capped: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p6', name: 'Rashid Khan', role: 'AR', country: 'AFG', overseas: true, capped: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p7', name: 'Suryakumar Yadav', role: 'BAT', country: 'IND', overseas: false, capped: true, basePrice: 2.0, rating: 5, set: 'Set 2: Batters', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] },
-  { id: 'p8', name: 'Trent Boult', role: 'BOWL', country: 'NZ', overseas: true, capped: true, basePrice: 1.5, rating: 4, set: 'Set 2: Batters', status: 'UPCOMING', soldTo: null, soldPrice: 0, photo: '', nominatedBy: [] }
+  { id: 'p1', name: 'Virat Kohli', role: 'BAT', country: 'IND', overseas: false, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p2', name: 'Jasprit Bumrah', role: 'BOWL', country: 'IND', overseas: false, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p3', name: 'Pat Cummins', role: 'BOWL', country: 'AUS', overseas: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p4', name: 'Heinrich Klaasen', role: 'WK', country: 'SA', overseas: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p5', name: 'Hardik Pandya', role: 'AR', country: 'IND', overseas: false, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p6', name: 'Rashid Khan', role: 'AR', country: 'AFG', overseas: true, basePrice: 2.0, rating: 5, set: 'Marquee Set 1', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p7', name: 'Suryakumar Yadav', role: 'BAT', country: 'IND', overseas: false, basePrice: 2.0, rating: 5, set: 'Set 2: Batters', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p8', name: 'Trent Boult', role: 'BOWL', country: 'NZ', overseas: true, basePrice: 1.5, rating: 4, set: 'Set 2: Batters', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p9', name: 'Rohit Sharma', role: 'BAT', country: 'IND', overseas: false, basePrice: 2.0, rating: 5, set: 'Set 2: Batters', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] },
+  { id: 'p10', name: 'MS Dhoni', role: 'WK', country: 'IND', overseas: false, basePrice: 2.0, rating: 5, set: 'Set 2: Batters', status: 'UPCOMING', soldTo: null, soldPrice: 0, nominatedBy: [] }
 ];
 
 const INITIAL_STATE = {
@@ -124,7 +123,6 @@ const INITIAL_STATE = {
     timerDuration: 20,
     turboMode: false,
     globalMute: false,
-    phase: 'LIVE_AUCTION',
     timeoutActive: false,
     timeoutReason: 'Strategic Timeout — 2 Mins'
   },
@@ -158,11 +156,11 @@ const INITIAL_STATE = {
 // ==========================================
 export default function App() {
   const [state, setState] = useState(() => {
-    const saved = localStorage.getItem('ipl_auction_studio_v1');
+    const saved = localStorage.getItem('ipl_auction_studio_v2');
     return saved ? { ...INITIAL_STATE, ...JSON.parse(saved) } : INITIAL_STATE;
   });
 
-  const [role, setRole] = useState(null); // 'ADMIN' | 'AUCTIONEER' | 'TEAM' | 'SPECTATOR'
+  const [role, setRole] = useState(null);
   const [myTeamId, setMyTeamId] = useState('');
   const [myOwnerName, setMyOwnerName] = useState('');
   const [pinInput, setPinInput] = useState('');
@@ -178,9 +176,25 @@ export default function App() {
   const [roleFilter, setRoleFilter] = useState('ALL');
 
   // Spin Wheel State
-  const [wheelNames, setWheelNames] = useState('Gowtham, Arun, Karthik, Vijay, Praveen, Sanjay');
+  const [wheelNames, setWheelNames] = useState('Gowtham, Arun, Karthik, Vijay, Praveen, Sanjay, Deepak, Manoj, Suresh, Bala');
   const [spinning, setSpinning] = useState(false);
   const [wheelResult, setWheelResult] = useState([]);
+
+  // Admin: Add New Team State
+  const [newTeamName, setNewTeamName] = useState('');
+  const [newTeamShort, setNewTeamShort] = useState('');
+  const [newTeamLogo, setNewTeamLogo] = useState('🔥');
+  const [newTeamColor, setNewTeamColor] = useState('#10B981');
+  const [newTeamPin, setNewTeamPin] = useState('1011');
+  const [newTeamOwners, setNewTeamOwners] = useState('New Owner');
+
+  // Admin: Add Single Player State
+  const [newPName, setNewPName] = useState('');
+  const [newPRole, setNewPRole] = useState('BAT');
+  const [newPCountry, setNewPCountry] = useState('IND');
+  const [newPBase, setNewPBase] = useState(1.0);
+  const [newPRating, setNewPRating] = useState(4);
+  const [newPSet, setNewPSet] = useState('Custom Set');
 
   // Trade State
   const [tradeFromTeam, setTradeFromTeam] = useState('csk');
@@ -196,13 +210,12 @@ export default function App() {
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const isMuted = state.settings.globalMute || localMute;
-  const prevTimerRef = useRef(state.auction.timer);
 
   // Sync State Helper (Firebase + LocalStorage)
   const syncState = (updater) => {
     setState((prev) => {
       const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      localStorage.setItem('ipl_auction_studio_v1', JSON.stringify(next));
+      localStorage.setItem('ipl_auction_studio_v2', JSON.stringify(next));
       if (db) {
         set(ref(db, 'auctionStudio'), next).catch(() => {});
       }
@@ -220,6 +233,9 @@ export default function App() {
         setState((prev) => ({
           ...INITIAL_STATE,
           ...val,
+          pins: val.pins || prev.pins,
+          branding: val.branding || prev.branding,
+          settings: { ...INITIAL_STATE.settings, ...(val.settings || {}) },
           teams: val.teams || prev.teams,
           players: val.players || prev.players,
           chat: val.chat || prev.chat,
@@ -255,7 +271,6 @@ export default function App() {
     return () => clearInterval(interval);
   }, [state.auction.timerRunning, state.settings.timeoutActive, localMute]);
 
-  // Derived Values
   const currentPlayer = state.players.find((p) => p.id === state.auction.currentPlayerId) || state.players[0];
   const myTeam = state.teams.find((t) => t.id === myTeamId);
   const currentSetPlayers = state.players.filter((p) => p.set === currentPlayer?.set);
@@ -270,7 +285,7 @@ export default function App() {
   };
 
   // ==========================================
-  // LOGIN HANDLER
+  // LOGIN HANDLER (Clean & Secret PINs)
   // ==========================================
   const handleLogin = (selectedRole) => {
     setLoginError('');
@@ -283,7 +298,7 @@ export default function App() {
         setRole('ADMIN');
         setPinInput('');
       } else {
-        setLoginError('Invalid Admin PIN (Default: 0000)');
+        setLoginError('Invalid Admin PIN! Access Denied.');
       }
       return;
     }
@@ -292,19 +307,29 @@ export default function App() {
         setRole('AUCTIONEER');
         setPinInput('');
       } else {
-        setLoginError('Invalid Auctioneer PIN (Default: 1111)');
+        setLoginError('Invalid Auctioneer PIN! Access Denied.');
       }
       return;
     }
     if (selectedRole === 'TEAM') {
       const team = state.teams.find((t) => t.id === selectedTeamForLogin);
       if (team && pinInput === team.pin) {
+        const enteredName = myOwnerName.trim() || team.owners[0] || 'Co-Owner';
         setRole('TEAM');
         setMyTeamId(team.id);
-        setMyOwnerName(myOwnerName.trim() || team.owners[0] || 'Co-Owner');
+        setMyOwnerName(enteredName);
+        // Automatically register co-owner name if not already in list
+        if (!team.owners.includes(enteredName)) {
+          syncState((prev) => ({
+            ...prev,
+            teams: prev.teams.map((t) =>
+              t.id === team.id ? { ...t, owners: [...t.owners, enteredName] } : t
+            )
+          }));
+        }
         setPinInput('');
       } else {
-        setLoginError('Invalid Team PIN! Check with Admin.');
+        setLoginError('Invalid Team PIN! Check with your Admin.');
       }
     }
   };
@@ -339,19 +364,12 @@ export default function App() {
       ? currentPlayer.basePrice
       : Number((state.auction.currentBid + getNextBidIncrement(state.auction.currentBid)).toFixed(2));
 
-    if (team.purse < nextBid) {
-      alert('Insufficient Purse Balance!');
-      return;
-    }
+    if (team.purse < nextBid) return alert('Insufficient Purse Balance!');
 
     const teamSquad = state.players.filter((p) => p.soldTo === teamId);
-    if (teamSquad.length >= state.settings.maxSquad) {
-      alert('Squad limit reached!');
-      return;
-    }
+    if (teamSquad.length >= state.settings.maxSquad) return alert('Squad limit reached!');
     if (currentPlayer.overseas && teamSquad.filter((p) => p.overseas).length >= state.settings.maxOverseasSquad) {
-      alert(`Max ${state.settings.maxOverseasSquad} Overseas limit reached!`);
-      return;
+      return alert(`Max ${state.settings.maxOverseasSquad} Overseas limit reached!`);
     }
 
     const duration = state.settings.turboMode ? 8 : state.settings.timerDuration;
@@ -372,7 +390,6 @@ export default function App() {
     const updatedSkipped = [...state.auction.skippedTeams, teamId];
     const activeTeamsCount = state.teams.length;
 
-    // Auto-resolve if all teams skipped or all other teams skipped while 1 holds highest bid
     if (updatedSkipped.length >= activeTeamsCount && !state.auction.highestBidder) {
       markUnsold(updatedSkipped);
       return;
@@ -384,10 +401,7 @@ export default function App() {
 
     syncState((prev) => ({
       ...prev,
-      auction: {
-        ...prev.auction,
-        skippedTeams: updatedSkipped
-      }
+      auction: { ...prev.auction, skippedTeams: updatedSkipped }
     }));
   };
 
@@ -476,16 +490,36 @@ export default function App() {
       ...prev,
       teams: prev.auction.undoSnapshot.teams,
       players: prev.auction.undoSnapshot.players,
-      auction: {
-        ...prev.auction.undoSnapshot.auction,
-        undoSnapshot: null
-      }
+      auction: { ...prev.auction.undoSnapshot.auction, undoSnapshot: null }
     }));
   };
 
   // ==========================================
-  // CSV / EXCEL PLAYER IMPORT
+  // ADMIN: ADD PLAYER & CSV IMPORT
   // ==========================================
+  const handleAddSinglePlayer = (e) => {
+    e.preventDefault();
+    if (!newPName.trim()) return;
+    const ctry = (newPCountry || 'IND').toUpperCase().trim();
+    const playerObj = {
+      id: `pl_${Date.now()}`,
+      name: newPName.trim(),
+      role: newPRole,
+      country: ctry,
+      overseas: ctry !== 'IND' && ctry !== 'INDIA',
+      basePrice: Number(newPBase) || 0.5,
+      rating: Number(newPRating) || 4,
+      set: newPSet.trim() || 'Custom Set',
+      status: 'UPCOMING',
+      soldTo: null,
+      soldPrice: 0,
+      nominatedBy: []
+    };
+    syncState((prev) => ({ ...prev, players: [...prev.players, playerObj] }));
+    setNewPName('');
+    alert(`${playerObj.name} added to Auction Pool!`);
+  };
+
   const handleCSVUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -506,22 +540,17 @@ export default function App() {
           role: ['BAT', 'BOWL', 'AR', 'WK'].includes(roleStr?.toUpperCase()) ? roleStr.toUpperCase() : 'BAT',
           country: ctry,
           overseas: ctry !== 'IND' && ctry !== 'INDIA',
-          capped: true,
           basePrice: parseFloat(baseStr) || 0.5,
           rating: Math.min(5, Math.max(1, parseInt(ratingStr) || 4)),
           set: setStr || 'Imported Set',
           status: 'UPCOMING',
           soldTo: null,
           soldPrice: 0,
-          photo: '',
           nominatedBy: []
         });
       });
       if (newPlayers.length > 0) {
-        syncState((prev) => ({
-          ...prev,
-          players: [...prev.players, ...newPlayers]
-        }));
+        syncState((prev) => ({ ...prev, players: [...prev.players, ...newPlayers] }));
         alert(`${newPlayers.length} Players Imported Successfully!`);
       }
     };
@@ -529,26 +558,57 @@ export default function App() {
   };
 
   // ==========================================
-  // SPIN THE WHEEL ALLOCATOR
+  // ADMIN: ADD NEW FRANCHISE TEAM
+  // ==========================================
+  const handleAddTeam = (e) => {
+    e.preventDefault();
+    if (!newTeamName.trim() || !newTeamShort.trim()) return;
+    const ownersArr = newTeamOwners.split(',').map((o) => o.trim()).filter(Boolean);
+    const teamObj = {
+      id: `tm_${Date.now()}`,
+      name: newTeamName.trim(),
+      short: newTeamShort.trim().toUpperCase(),
+      color: newTeamColor,
+      pin: newTeamPin.trim() || '1234',
+      owners: ownersArr.length ? ownersArr : ['Owner'],
+      primaryOwner: ownersArr[0] || 'Owner',
+      purse: state.settings.maxPurse,
+      logo: newTeamLogo || '🏏'
+    };
+    syncState((prev) => ({ ...prev, teams: [...prev.teams, teamObj] }));
+    setNewTeamName('');
+    setNewTeamShort('');
+    alert(`${teamObj.name} (${teamObj.short}) Added!`);
+  };
+
+  // ==========================================
+  // SPIN THE WHEEL ALLOCATOR (SUPPORTS CO-OWNERS)
   // ==========================================
   const runSpinWheel = () => {
     const names = wheelNames.split(',').map((n) => n.trim()).filter(Boolean);
-    if (names.length === 0) return;
+    if (names.length === 0 || state.teams.length === 0) return;
     setSpinning(true);
     setTimeout(() => {
       const shuffled = [...names].sort(() => Math.random() - 0.5);
+      // Group participants evenly across all active teams (supports 1, 2, or 3+ Co-Owners per team)
+      const buckets = state.teams.map(() => []);
+      shuffled.forEach((person, idx) => {
+        buckets[idx % state.teams.length].push(person);
+      });
+
       const updatedTeams = state.teams.map((t, i) => {
-        const assignedOwner = shuffled[i % shuffled.length];
+        const assignedList = buckets[i].length > 0 ? buckets[i] : t.owners;
         return {
           ...t,
-          owners: [assignedOwner],
-          primaryOwner: assignedOwner
+          owners: assignedList,
+          primaryOwner: assignedList[0]
         };
       });
+
       syncState((prev) => ({ ...prev, teams: updatedTeams }));
       setWheelResult(updatedTeams);
       setSpinning(false);
-    }, 1800);
+    }, 1500);
   };
 
   // ==========================================
@@ -566,7 +626,6 @@ export default function App() {
     if (tradeType === 'PLAYER_SWAP' && (!pOut || !pIn)) return alert('Select both players to swap!');
     if (tradeType === 'PLAYER_CASH' && (!pOut || !pIn)) return alert('Select both players for Player + Cash deal!');
 
-    // Calculate exact purse impact
     let purseChangeA = 0;
     let purseChangeB = 0;
     let summary = '';
@@ -579,7 +638,6 @@ export default function App() {
     } else if (tradeType === 'PLAYER_SWAP') {
       summary = `${teamA.short} swapped ${pOut.name} ⇄ ${pIn.name} with ${teamB.short}`;
     } else {
-      // Player + Cash (e.g., Team A sends pOut (14 Cr) + cash (4 Cr) to Team B for pIn (10 Cr))
       if (teamA.purse < cash) return alert(`${teamA.short} lacks ₹${cash} Cr balance!`);
       purseChangeA = -cash;
       purseChangeB = +cash;
@@ -628,16 +686,13 @@ export default function App() {
       `🏆 *${state.branding.eventTitle}*`,
       `🔗 Join Live Link: ${url}`,
       `🎙️ Auctioneer PIN: ${state.pins.auctioneer}`,
-      ...state.teams.map((t) => `${t.logo} ${t.short} (${t.owners.join('/')}): PIN *${t.pin}*`)
+      ...state.teams.map((t) => `${t.logo} ${t.short} (${t.owners.join(', ')}): PIN *${t.pin}*`)
     ];
     navigator.clipboard.writeText(lines.join('\n'));
     setCopiedInvite(true);
     setTimeout(() => setCopiedInvite(false), 2500);
   };
 
-  // ==========================================
-  // ROLE BADGE HELPER
-  // ==========================================
   const RoleBadge = ({ r }) => {
     const map = {
       BAT: 'bg-blue-500/20 text-blue-300 border-blue-500/40',
@@ -653,12 +708,11 @@ export default function App() {
   };
 
   // ==========================================
-  // ENTRY / ROLE GATEWAY SCREEN
+  // ENTRY / ROLE GATEWAY SCREEN (PINs Hidden)
   // ==========================================
   if (!role) {
     return (
       <div className="min-h-screen bg-[#0B1120] text-white flex flex-col justify-between p-4">
-        {/* Custom Top Header */}
         <header className="max-w-4xl w-full mx-auto text-center py-6 px-4 rounded-2xl bg-gradient-to-r from-slate-900 via-[#131C31] to-slate-900 border border-amber-500/30 shadow-xl">
           <div className="text-4xl mb-2">{state.branding.eventLogo}</div>
           <h1 className="text-2xl md:text-4xl font-black tracking-wider bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent">
@@ -667,7 +721,6 @@ export default function App() {
           <p className="text-xs md:text-sm text-slate-400 tracking-widest uppercase mt-1">{state.branding.subtitle}</p>
         </header>
 
-        {/* Role Selection Cards */}
         <main className="max-w-4xl w-full mx-auto my-8 grid md:grid-cols-2 gap-6">
           {/* Team Owner Login */}
           <div className="p-6 rounded-2xl bg-slate-900/80 backdrop-blur border border-amber-500/30 shadow-lg">
@@ -701,7 +754,7 @@ export default function App() {
                 <label className="text-xs text-slate-400">4-Digit Team PIN</label>
                 <input
                   type="password"
-                  maxLength={4}
+                  maxLength={6}
                   placeholder="••••"
                   value={pinInput}
                   onChange={(e) => setPinInput(e.target.value)}
@@ -724,15 +777,15 @@ export default function App() {
                 <Shield className="w-5 h-5" /> Control Room & Live Gallery
               </div>
               <p className="text-xs text-slate-400 mb-3">
-                Enter Admin or Auctioneer PIN below, or join directly as a Spectator.
+                Enter your secret Control PIN to access Admin or Auctioneer stage, or watch live as a Spectator.
               </p>
               <input
                 type="password"
-                maxLength={4}
-                placeholder="Control PIN (Admin: 0000 | Auctioneer: 1111)"
+                maxLength={6}
+                placeholder="Enter Secret Control PIN"
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
-                className="w-full p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white mb-3"
+                className="w-full p-2.5 rounded-xl bg-slate-800 border border-slate-700 text-white mb-3 tracking-widest"
               />
               <div className="grid grid-cols-2 gap-3">
                 <button
@@ -765,7 +818,6 @@ export default function App() {
           </div>
         </main>
 
-        {/* Custom Bottom Host Footer */}
         <footer className="max-w-4xl w-full mx-auto text-center py-4 px-4 rounded-xl bg-slate-900/60 border border-slate-800 text-xs text-slate-400">
           <div className="font-semibold text-slate-300">{state.branding.hostedBy}</div>
           <div className="mt-0.5">{state.branding.contactInfo}</div>
@@ -783,15 +835,13 @@ export default function App() {
     ? currentPlayer?.basePrice || 0
     : Number(((state.auction.currentBid || 0) + getNextBidIncrement(state.auction.currentBid || 0)).toFixed(2));
 
-  // Gamification Awards Computation
   const soldPlayers = state.players.filter((p) => p.status === 'SOLD');
   const marqueeBuy = [...soldPlayers].sort((a, b) => b.soldPrice - a.soldPrice)[0];
   const smartSteal = [...soldPlayers].filter((p) => p.rating >= 4).sort((a, b) => a.soldPrice - b.soldPrice)[0];
   const purseSaver = [...state.teams].sort((a, b) => b.purse - a.purse)[0];
 
   return (
-    <div className="min-h-screen bg-[#0B1120] text-white flex flex-col justify-between pb-24 md:pb-6">
-      {/* TOP CUSTOM EVENT HEADER */}
+    <div className="min-h-screen bg-[#0B1120] text-white flex flex-col justify-between pb-16 md:pb-6">
       <header className="sticky top-0 z-30 bg-[#0B1120]/95 backdrop-blur border-b border-amber-500/25 px-4 py-2.5">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-3">
@@ -800,9 +850,7 @@ export default function App() {
               <h1 className="text-sm md:text-lg font-black tracking-wide bg-gradient-to-r from-amber-300 to-yellow-500 bg-clip-text text-transparent">
                 {state.branding.eventTitle}
               </h1>
-              {!compactView && (
-                <p className="text-[11px] text-slate-400">{state.branding.subtitle}</p>
-              )}
+              {!compactView && <p className="text-[11px] text-slate-400">{state.branding.subtitle}</p>}
             </div>
           </div>
 
@@ -810,30 +858,18 @@ export default function App() {
             <span className="px-2.5 py-1 rounded-full text-xs font-bold bg-slate-800 border border-slate-700 text-amber-300">
               {role === 'TEAM' ? `${myTeam?.logo} ${myTeam?.short} (${myOwnerName})` : role}
             </span>
-            <button
-              onClick={() => setLocalMute(!localMute)}
-              title="Mute / Unmute Audio"
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
-            >
+            <button onClick={() => setLocalMute(!localMute)} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
               {isMuted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4 text-emerald-400" />}
             </button>
-            <button
-              onClick={() => setCompactView(!compactView)}
-              title="Toggle Compact View"
-              className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300"
-            >
+            <button onClick={() => setCompactView(!compactView)} className="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300">
               {compactView ? <Maximize2 className="w-4 h-4" /> : <Minimize2 className="w-4 h-4" />}
             </button>
-            <button
-              onClick={() => setRole(null)}
-              className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 text-xs font-bold"
-            >
+            <button onClick={() => setRole(null)} className="px-2.5 py-1.5 rounded-lg bg-red-500/20 text-red-300 text-xs font-bold">
               Exit
             </button>
           </div>
         </div>
 
-        {/* Navigation Tabs */}
         <nav className="max-w-7xl mx-auto flex gap-1.5 overflow-x-auto pt-2.5 mt-2 border-t border-slate-800/80 text-xs font-bold">
           {[
             { id: 'STAGE', label: '🔨 Live Stage' },
@@ -846,9 +882,7 @@ export default function App() {
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
               className={`px-3.5 py-1.5 rounded-lg whitespace-nowrap transition ${
-                activeTab === tab.id
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
+                activeTab === tab.id ? 'bg-amber-500 text-slate-950' : 'bg-slate-900 text-slate-300 hover:bg-slate-800'
               }`}
             >
               {tab.label}
@@ -859,19 +893,17 @@ export default function App() {
 
       {/* STRATEGIC TIMEOUT BANNER */}
       {state.settings.timeoutActive && (
-        <div className="bg-amber-500/20 border-b border-amber-500 text-amber-200 px-4 py-3 text-center font-bold flex items-center justify-center gap-2">
+        <div className="bg-amber-500/25 border-b border-amber-500 text-amber-200 px-4 py-3 text-center font-bold flex items-center justify-center gap-2">
           <Pause className="w-5 h-5 animate-pulse" /> {state.settings.timeoutReason} — Bidding Paused by Admin
         </div>
       )}
 
-      {/* MAIN CONTENT AREA */}
       <main className="max-w-7xl w-full mx-auto p-4 flex-1">
         {/* ==========================================
             TAB 1: LIVE AUCTION STAGE
            ========================================== */}
         {activeTab === 'STAGE' && (
           <div className="space-y-4">
-            {/* Set Progress Bar */}
             <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
               <div className="font-bold text-amber-400">
                 {currentPlayer?.set || 'Auction Pool'} • {setDoneCount}/{currentSetPlayers.length} Done
@@ -885,7 +917,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Last 5 Deals Strip */}
             {state.auction.lastDeals.length > 0 && (
               <div className="flex gap-2 overflow-x-auto pb-1">
                 {state.auction.lastDeals.map((d) => (
@@ -900,18 +931,13 @@ export default function App() {
             )}
 
             <div className="grid lg:grid-cols-12 gap-4">
-              {/* LEFT: LIVE PLAYER STAGE CARD (7 Cols) */}
               <div className="lg:col-span-7 space-y-4">
                 {currentPlayer && (
-                  <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-[#121C33] to-slate-900 border border-amber-500/40 shadow-2xl relative overflow-hidden">
+                  <div className="p-6 rounded-2xl bg-gradient-to-br from-slate-900 via-[#121C33] to-slate-900 border border-amber-500/40 shadow-2xl">
                     <div className="flex flex-wrap justify-between items-start gap-4">
                       <div className="flex items-center gap-4">
-                        <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-amber-500/30 flex items-center justify-center text-3xl font-black overflow-hidden">
-                          {currentPlayer.photo ? (
-                            <img src={currentPlayer.photo} alt={currentPlayer.name} className="w-full h-full object-cover" />
-                          ) : (
-                            currentPlayer.name.charAt(0)
-                          )}
+                        <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-amber-500/30 flex items-center justify-center text-3xl font-black">
+                          {currentPlayer.name.charAt(0)}
                         </div>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
@@ -928,7 +954,6 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Countdown Timer */}
                       <div className={`px-4 py-2 rounded-2xl border text-center min-w-[84px] ${
                         state.auction.timer <= 5
                           ? 'bg-red-500/20 border-red-500 text-red-400 animate-pulse'
@@ -939,7 +964,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Current Bid & Highest Bidder */}
                     <div className="mt-6 p-4 rounded-xl bg-slate-950/80 border border-slate-800 flex flex-wrap items-center justify-between gap-4">
                       <div>
                         <div className="text-xs text-slate-400 uppercase">Current Bid</div>
@@ -959,7 +983,6 @@ export default function App() {
                       </div>
                     </div>
 
-                    {/* Team Owner Bidding Controls */}
                     {role === 'TEAM' && myTeam && (
                       <div className="mt-5 p-4 rounded-xl bg-slate-900/90 border border-slate-700/80 space-y-3">
                         <div className="flex items-center justify-between text-xs">
@@ -998,15 +1021,14 @@ export default function App() {
                           </div>
                         ) : (
                           <div className="text-center text-xs text-slate-400 py-2">
-                            Co-Owner View Mode — Use Team Private Chat below to advise {myTeam.primaryOwner}!
+                            Co-Owner View Mode — Use Team Private Chat to advise {myTeam.primaryOwner}!
                           </div>
                         )}
                       </div>
                     )}
 
-                    {/* Auctioneer & Admin Stage Controls */}
                     {(role === 'AUCTIONEER' || role === 'ADMIN') && (
-                      <div className="mt-5 pt-4 border-t border-slate-800 space-y-3">
+                      <div className="mt-5 pt-4 border-t border-slate-800">
                         <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                           <button
                             onClick={() => syncState((p) => ({ ...p, auction: { ...p.auction, timerRunning: !p.auction.timerRunning } }))}
@@ -1042,7 +1064,7 @@ export default function App() {
                 )}
 
                 {/* Team Purse Grid */}
-                <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                   {state.teams.map((t) => {
                     const squad = state.players.filter((p) => p.soldTo === t.id);
                     const osCount = squad.filter((p) => p.overseas).length;
@@ -1052,23 +1074,21 @@ export default function App() {
                       <div
                         key={t.id}
                         style={{ borderTopColor: t.color }}
-                        className={`p-3 rounded-xl bg-slate-900/90 border border-slate-800 border-t-4 ${
-                          isLowPurse ? 'ring-1 ring-red-500/60' : ''
-                        }`}
+                        className={`p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 border-t-4 ${isLowPurse ? 'ring-1 ring-red-500/60' : ''}`}
                       >
                         <div className="flex items-center justify-between">
-                          <span className="font-black text-sm">{t.logo} {t.short}</span>
-                          <span className="text-[10px] text-emerald-400">🟢</span>
+                          <span className="font-black text-xs">{t.logo} {t.short}</span>
+                          {isSkipped && <span className="text-[10px] text-red-400">⏭️</span>}
                         </div>
-                        <div className={`text-lg font-black mt-1 ${isLowPurse ? 'text-red-400' : 'text-amber-400'}`}>
-                          ₹{t.purse.toFixed(2)} Cr
+                        <div className={`text-base font-black mt-1 ${isLowPurse ? 'text-red-400' : 'text-amber-400'}`}>
+                          ₹{t.purse.toFixed(2)}Cr
                         </div>
-                        <div className="flex justify-between text-[11px] text-slate-400 mt-1">
-                          <span>Squad: {squad.length}/{state.settings.maxSquad}</span>
+                        <div className="flex justify-between text-[10px] text-slate-400 mt-1">
+                          <span>Sq: {squad.length}/{state.settings.maxSquad}</span>
                           <span>✈️ {osCount}/{state.settings.maxOverseasSquad}</span>
                         </div>
-                        <div className="text-[10px] text-slate-500 truncate mt-1">
-                          Owner: {t.owners.join(', ')} {isSkipped && '• ⏭️ Skipped'}
+                        <div className="text-[10px] text-slate-400 truncate mt-1" title={t.owners.join(', ')}>
+                          👤 {t.owners.join(', ')}
                         </div>
                       </div>
                     );
@@ -1076,9 +1096,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* RIGHT: PLAYER POOL SEARCH & INTERNAL DUAL CHAT (5 Cols) */}
+              {/* RIGHT: PLAYER POOL SEARCH & INTERNAL CHAT */}
               <div className="lg:col-span-5 space-y-4">
-                {/* Player Search & Queue */}
                 <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
                   <div className="flex items-center gap-2 mb-3">
                     <div className="relative flex-1">
@@ -1105,15 +1124,11 @@ export default function App() {
                     </select>
                   </div>
 
-                  <div className="max-h-60 overflow-y-auto space-y-1.5 pr-1">
+                  <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
                     {state.players
                       .filter((p) => {
                         const matchName = p.name.toLowerCase().includes(searchQuery.toLowerCase());
-                        const matchRole = roleFilter === 'ALL'
-                          ? true
-                          : roleFilter === 'UNSOLD'
-                            ? p.status === 'UNSOLD'
-                            : p.role === roleFilter;
+                        const matchRole = roleFilter === 'ALL' ? true : roleFilter === 'UNSOLD' ? p.status === 'UNSOLD' : p.role === roleFilter;
                         return matchName && matchRole;
                       })
                       .map((p) => (
@@ -1125,7 +1140,7 @@ export default function App() {
                               <RoleBadge r={p.role} />
                             </div>
                             <div className="text-[11px] text-slate-400">
-                              Base: ₹{p.basePrice}Cr • Status: <span className={p.status === 'SOLD' ? 'text-emerald-400' : p.status === 'UNSOLD' ? 'text-red-400' : 'text-amber-300'}>{p.status}</span>
+                              Base: ₹{p.basePrice}Cr • <span className={p.status === 'SOLD' ? 'text-emerald-400' : p.status === 'UNSOLD' ? 'text-red-400' : 'text-amber-300'}>{p.status}</span>
                             </div>
                           </div>
                           <div className="flex items-center gap-1.5">
@@ -1158,24 +1173,19 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Internal-Only Dual Chat (Hidden for Spectators) */}
                 {role !== 'SPECTATOR' && (
                   <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800 flex flex-col h-72">
                     <div className="flex gap-2 mb-2">
                       <button
                         onClick={() => setChatTab('ALL')}
-                        className={`flex-1 py-1.5 rounded-lg text-xs font-bold ${
-                          chatTab === 'ALL' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                        }`}
+                        className={`flex-1 py-1.5 rounded-lg text-xs font-bold ${chatTab === 'ALL' ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}
                       >
                         🏟️ Auction Room Chat
                       </button>
                       {role === 'TEAM' && (
                         <button
                           onClick={() => setChatTab('TEAM')}
-                          className={`flex-1 py-1.5 rounded-lg text-xs font-bold ${
-                            chatTab === 'TEAM' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                          }`}
+                          className={`flex-1 py-1.5 rounded-lg text-xs font-bold ${chatTab === 'TEAM' ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}
                         >
                           🔒 {myTeam?.short} Private
                         </button>
@@ -1231,18 +1241,13 @@ export default function App() {
                   </div>
                 </div>
 
-                {/* Overseas Impact Rule Notice */}
                 {(() => {
                   const xiPlayers = state.players.filter((p) => selectedXI.includes(p.id));
                   const xiOverseas = xiPlayers.filter((p) => p.overseas).length;
                   const mainImpact = state.players.find((p) => p.id === selectedSubs[0]);
                   const invalidImpact = xiOverseas === 4 && mainImpact?.overseas;
                   return (
-                    <div className={`p-3 rounded-xl text-xs border ${
-                      invalidImpact
-                        ? 'bg-red-500/20 border-red-500 text-red-200'
-                        : 'bg-slate-800/80 border-slate-700 text-slate-300'
-                    }`}>
+                    <div className={`p-3 rounded-xl text-xs border ${invalidImpact ? 'bg-red-500/20 border-red-500 text-red-200' : 'bg-slate-800/80 border-slate-700 text-slate-300'}`}>
                       <div>Overseas in Playing XI: <strong>{xiOverseas}/{state.settings.maxOverseasXI}</strong></div>
                       <div className="mt-1">
                         Main Impact Player (1st Sub Pick): <strong>{mainImpact ? `${mainImpact.name} ${mainImpact.overseas ? '✈️' : '(IND)'}` : 'Not Selected'}</strong>
@@ -1321,14 +1326,16 @@ export default function App() {
               </div>
             )}
 
-            {/* All Franchises Squad Overview */}
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
               {state.teams.map((t) => {
                 const squad = state.players.filter((p) => p.soldTo === t.id);
                 return (
                   <div key={t.id} className="p-4 rounded-2xl bg-slate-900 border border-slate-800">
                     <div className="flex justify-between items-center pb-2 border-b border-slate-800">
-                      <div className="font-black" style={{ color: t.color }}>{t.logo} {t.name}</div>
+                      <div>
+                        <div className="font-black" style={{ color: t.color }}>{t.logo} {t.name}</div>
+                        <div className="text-[11px] text-slate-400">Owners: {t.owners.join(', ')}</div>
+                      </div>
                       <div className="text-xs font-bold text-amber-400">₹{t.purse.toFixed(2)} Cr</div>
                     </div>
                     <div className="mt-3 space-y-1.5 max-h-60 overflow-y-auto text-xs">
@@ -1352,16 +1359,15 @@ export default function App() {
            ========================================== */}
         {activeTab === 'TRADE' && (
           <div className="grid lg:grid-cols-2 gap-6">
-            {/* Spin The Wheel Allocator */}
             <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-4">
               <h3 className="text-lg font-black text-amber-400 flex items-center gap-2">
-                <Sparkles className="w-5 h-5" /> Spin the Wheel — Team Allocator
+                <Sparkles className="w-5 h-5" /> Spin the Wheel — Team & Co-Owner Allocator
               </h3>
               <p className="text-xs text-slate-400">
-                Enter participant names separated by commas to randomly assign franchises.
+                Enter all friend names separated by commas. If you enter 20 names for 10 teams, it automatically pairs 2 Co-Owners per franchise!
               </p>
               <textarea
-                rows={2}
+                rows={3}
                 value={wheelNames}
                 onChange={(e) => setWheelNames(e.target.value)}
                 className="w-full p-3 rounded-xl bg-slate-800 border border-slate-700 text-xs text-white"
@@ -1371,12 +1377,12 @@ export default function App() {
                 disabled={spinning}
                 className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950 font-black text-sm"
               >
-                {spinning ? '🎡 SPINNING WHEEL...' : '🎡 SPIN & ASSIGN TEAMS'}
+                {spinning ? '🎡 SPINNING WHEEL...' : `🎡 SPIN & ASSIGN TO ${state.teams.length} TEAMS`}
               </button>
 
-              {wheelResult.length > 0 && (
+              {(wheelResult.length > 0 || state.teams.length > 0) && (
                 <div className="grid grid-cols-2 gap-2 pt-2">
-                  {wheelResult.map((t) => (
+                  {state.teams.map((t) => (
                     <div key={t.id} className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs">
                       <span className="font-bold text-amber-300">{t.logo} {t.short}:</span> {t.owners.join(', ')}
                     </div>
@@ -1384,7 +1390,6 @@ export default function App() {
                 </div>
               )}
 
-              {/* 30-Day Master Timeline */}
               <div className="pt-4 border-t border-slate-800">
                 <h4 className="text-xs font-black text-slate-300 uppercase mb-2">📅 30-Day League Schedule</h4>
                 <div className="space-y-1.5">
@@ -1398,7 +1403,6 @@ export default function App() {
               </div>
             </div>
 
-            {/* Pre & Post Auction Trade Center */}
             <div className="p-5 rounded-2xl bg-slate-900 border border-sky-500/30 space-y-4">
               <h3 className="text-lg font-black text-sky-400 flex items-center gap-2">
                 <ArrowRightLeft className="w-5 h-5" /> Franchise Trade Desk
@@ -1412,9 +1416,7 @@ export default function App() {
                   <button
                     key={tp.id}
                     onClick={() => setTradeType(tp.id)}
-                    className={`py-2 rounded-lg font-bold ${
-                      tradeType === tp.id ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'
-                    }`}
+                    className={`py-2 rounded-lg font-bold ${tradeType === tp.id ? 'bg-sky-500 text-slate-950' : 'bg-slate-800 text-slate-300'}`}
                   >
                     {tp.label}
                   </button>
@@ -1424,18 +1426,10 @@ export default function App() {
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
                   <label className="text-slate-400">Team A (Sending)</label>
-                  <select
-                    value={tradeFromTeam}
-                    onChange={(e) => setTradeFromTeam(e.target.value)}
-                    className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                  >
+                  <select value={tradeFromTeam} onChange={(e) => setTradeFromTeam(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700">
                     {state.teams.map((t) => <option key={t.id} value={t.id}>{t.short} (₹{t.purse}Cr)</option>)}
                   </select>
-                  <select
-                    value={tradePlayerOut}
-                    onChange={(e) => setTradePlayerOut(e.target.value)}
-                    className="w-full mt-2 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                  >
+                  <select value={tradePlayerOut} onChange={(e) => setTradePlayerOut(e.target.value)} className="w-full mt-2 p-2 rounded-lg bg-slate-800 border border-slate-700">
                     <option value="">Select Player Out</option>
                     {state.players.filter((p) => p.soldTo === tradeFromTeam).map((p) => (
                       <option key={p.id} value={p.id}>{p.name} (₹{p.soldPrice}Cr)</option>
@@ -1445,19 +1439,11 @@ export default function App() {
 
                 <div>
                   <label className="text-slate-400">Team B (Receiving)</label>
-                  <select
-                    value={tradeToTeam}
-                    onChange={(e) => setTradeToTeam(e.target.value)}
-                    className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                  >
+                  <select value={tradeToTeam} onChange={(e) => setTradeToTeam(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700">
                     {state.teams.map((t) => <option key={t.id} value={t.id}>{t.short} (₹{t.purse}Cr)</option>)}
                   </select>
                   {tradeType !== 'ALL_CASH' && (
-                    <select
-                      value={tradePlayerIn}
-                      onChange={(e) => setTradePlayerIn(e.target.value)}
-                      className="w-full mt-2 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                    >
+                    <select value={tradePlayerIn} onChange={(e) => setTradePlayerIn(e.target.value)} className="w-full mt-2 p-2 rounded-lg bg-slate-800 border border-slate-700">
                       <option value="">Select Player In</option>
                       {state.players.filter((p) => p.soldTo === tradeToTeam).map((p) => (
                         <option key={p.id} value={p.id}>{p.name} (₹{p.soldPrice}Cr)</option>
@@ -1470,20 +1456,11 @@ export default function App() {
               {tradeType !== 'PLAYER_SWAP' && (
                 <div className="text-xs">
                   <label className="text-slate-400">Cash Component (₹ Crore)</label>
-                  <input
-                    type="number"
-                    step="0.5"
-                    value={tradeCashAmount}
-                    onChange={(e) => setTradeCashAmount(e.target.value)}
-                    className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                  />
+                  <input type="number" step="0.5" value={tradeCashAmount} onChange={(e) => setTradeCashAmount(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700" />
                 </div>
               )}
 
-              <button
-                onClick={executeTrade}
-                className="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm"
-              >
+              <button onClick={executeTrade} className="w-full py-3 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm">
                 EXECUTE OFFICIAL TRADE
               </button>
 
@@ -1509,16 +1486,12 @@ export default function App() {
               <div className="p-5 rounded-2xl bg-gradient-to-br from-amber-500/20 to-slate-900 border border-amber-500/40">
                 <div className="text-xs font-bold text-amber-300 uppercase">👑 Marquee Master</div>
                 <div className="text-xl font-black mt-1">{marqueeBuy ? marqueeBuy.name : 'Pending'}</div>
-                <div className="text-xs text-slate-400 mt-1">
-                  {marqueeBuy ? `Highest Bid: ₹${marqueeBuy.soldPrice} Cr` : 'Complete auction to unlock'}
-                </div>
+                <div className="text-xs text-slate-400 mt-1">{marqueeBuy ? `Highest Bid: ₹${marqueeBuy.soldPrice} Cr` : 'Complete auction to unlock'}</div>
               </div>
               <div className="p-5 rounded-2xl bg-gradient-to-br from-emerald-500/20 to-slate-900 border border-emerald-500/40">
                 <div className="text-xs font-bold text-emerald-300 uppercase">💎 Smart Steal of the Auction</div>
                 <div className="text-xl font-black mt-1">{smartSteal ? smartSteal.name : 'Pending'}</div>
-                <div className="text-xs text-slate-400 mt-1">
-                  {smartSteal ? `4+ Star Player at ₹${smartSteal.soldPrice} Cr` : 'Complete auction to unlock'}
-                </div>
+                <div className="text-xs text-slate-400 mt-1">{smartSteal ? `4+ Star Player at ₹${smartSteal.soldPrice} Cr` : 'Complete auction to unlock'}</div>
               </div>
               <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-500/20 to-slate-900 border border-sky-500/40">
                 <div className="text-xs font-bold text-sky-300 uppercase">💰 Purse Strategist</div>
@@ -1527,14 +1500,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* Franchise Comparison Table */}
             <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 overflow-x-auto">
               <h3 className="text-base font-black text-amber-400 mb-3">📊 Head-to-Head Franchise Comparison</h3>
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-slate-800 text-slate-400">
                     <th className="py-2">Franchise</th>
-                    <th>Owners</th>
+                    <th>Owners / Co-Owners</th>
                     <th>Squad</th>
                     <th>Overseas ✈️</th>
                     <th>Avg Star</th>
@@ -1563,118 +1535,304 @@ export default function App() {
         )}
 
         {/* ==========================================
-            TAB 5: ADMIN CONTROL PANEL
+            TAB 5: COMPLETE ADMIN CONTROL PANEL
            ========================================== */}
         {activeTab === 'ADMIN' && role === 'ADMIN' && (
-          <div className="grid lg:grid-cols-2 gap-6">
-            {/* Custom Event Header & Footer Branding */}
-            <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-3 text-xs">
-              <h3 className="text-base font-black text-amber-400">🎨 Event Header & Host Footer Branding</h3>
-              <div>
-                <label className="text-slate-400">Event Title (Top Header)</label>
-                <input
-                  type="text"
-                  value={state.branding.eventTitle}
-                  onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, eventTitle: e.target.value } }))}
-                  className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                />
+          <div className="space-y-6 text-xs">
+            {/* ROW 1: SECRET PINS & STRATEGIC TIMEOUT */}
+            <div className="grid lg:grid-cols-2 gap-6">
+              {/* Secret PIN Management */}
+              <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-3">
+                <h3 className="text-base font-black text-amber-400 flex items-center gap-2">
+                  <KeyRound className="w-4 h-4" /> Secret Security PINs (Admin & Auctioneer)
+                </h3>
+                <p className="text-slate-400">Change default PINs anytime. These are completely hidden on the Login screen.</p>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="text-slate-400">Admin Secret PIN</label>
+                    <input
+                      type="text"
+                      value={state.pins.admin}
+                      onChange={(e) => syncState((p) => ({ ...p, pins: { ...p.pins, admin: e.target.value } }))}
+                      className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700 font-bold text-amber-300"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-slate-400">Auctioneer Secret PIN</label>
+                    <input
+                      type="text"
+                      value={state.pins.auctioneer}
+                      onChange={(e) => syncState((p) => ({ ...p, pins: { ...p.pins, auctioneer: e.target.value } }))}
+                      className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700 font-bold text-sky-300"
+                    />
+                  </div>
+                </div>
               </div>
-              <div>
-                <label className="text-slate-400">Subtitle / Tagline</label>
-                <input
-                  type="text"
-                  value={state.branding.subtitle}
-                  onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, subtitle: e.target.value } }))}
-                  className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                />
-              </div>
-              <div>
-                <label className="text-slate-400">Hosted By (Bottom Footer)</label>
-                <input
-                  type="text"
-                  value={state.branding.hostedBy}
-                  onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, hostedBy: e.target.value } }))}
-                  className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                />
-              </div>
-              <div>
-                <label className="text-slate-400">Contact / Social Details (Bottom Footer)</label>
-                <input
-                  type="text"
-                  value={state.branding.contactInfo}
-                  onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, contactInfo: e.target.value } }))}
-                  className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
-                />
+
+              {/* Strategic Timeout & Quick Actions */}
+              <div className="p-5 rounded-2xl bg-slate-900 border border-sky-500/30 space-y-3">
+                <h3 className="text-base font-black text-sky-400">⏸️ Strategic Timeout & Live Controls</h3>
+                <div>
+                  <label className="text-slate-400">Timeout Message / Reason</label>
+                  <input
+                    type="text"
+                    value={state.settings.timeoutReason}
+                    onChange={(e) => syncState((p) => ({ ...p, settings: { ...p.settings, timeoutReason: e.target.value } }))}
+                    placeholder="e.g., Strategic Timeout — 2 Mins"
+                    className="w-full mt-1 p-2 rounded-lg bg-slate-800 border border-slate-700"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <button
+                    onClick={() => syncState((p) => ({ ...p, settings: { ...p.settings, timeoutActive: !p.settings.timeoutActive } }))}
+                    className={`px-4 py-2.5 rounded-xl font-black ${
+                      state.settings.timeoutActive ? 'bg-emerald-500 text-slate-950' : 'bg-amber-500 text-slate-950'
+                    }`}
+                  >
+                    {state.settings.timeoutActive ? '▶ End Timeout & Resume' : '⏸ Start Strategic Timeout'}
+                  </button>
+                  <button
+                    onClick={() => syncState((p) => ({ ...p, settings: { ...p.settings, turboMode: !p.settings.turboMode } }))}
+                    className={`px-3 py-2.5 rounded-xl font-bold ${state.settings.turboMode ? 'bg-purple-500 text-white' : 'bg-slate-800 text-slate-300'}`}
+                  >
+                    ⚡ Turbo: {state.settings.turboMode ? 'ON (8s)' : 'OFF (20s)'}
+                  </button>
+                  <button
+                    onClick={() => syncState((p) => ({ ...p, settings: { ...p.settings, globalMute: !p.settings.globalMute } }))}
+                    className={`px-3 py-2.5 rounded-xl font-bold ${state.settings.globalMute ? 'bg-red-500 text-white' : 'bg-slate-800 text-slate-300'}`}
+                  >
+                    {state.settings.globalMute ? '🔇 Muted' : '🔊 Audio ON'}
+                  </button>
+                </div>
               </div>
             </div>
 
-            {/* Auction Rules, Audio, CSV Import & Reset */}
-            <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4 text-xs">
-              <h3 className="text-base font-black text-sky-400">⚙️ Auction Rules, Import & Share</h3>
-
-              <div className="flex flex-wrap gap-2">
+            {/* ROW 2: MANAGE ALL FRANCHISES, PINs, CO-OWNERS & ADD NEW TEAM */}
+            <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-4">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <h3 className="text-base font-black text-amber-400 flex items-center gap-2">
+                  <Users className="w-4 h-4" /> Franchise Teams, Co-Owners & Team PINs ({state.teams.length} Teams)
+                </h3>
                 <button
                   onClick={copyInviteAndPins}
-                  className="px-4 py-2.5 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-emerald-500 text-slate-950 font-black flex items-center gap-1.5"
                 >
-                  <Share2 className="w-4 h-4" /> {copiedInvite ? 'Copied Invite & PINs!' : 'Copy Invite Link & Team PINs'}
-                </button>
-                <button
-                  onClick={() => syncState((p) => ({ ...p, settings: { ...p.settings, turboMode: !p.settings.turboMode } }))}
-                  className={`px-3 py-2.5 rounded-xl font-bold ${
-                    state.settings.turboMode ? 'bg-purple-500 text-white' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  ⚡ Turbo Mode: {state.settings.turboMode ? 'ON (8s)' : 'OFF (20s)'}
-                </button>
-                <button
-                  onClick={() => syncState((p) => ({ ...p, settings: { ...p.settings, globalMute: !p.settings.globalMute } }))}
-                  className={`px-3 py-2.5 rounded-xl font-bold ${
-                    state.settings.globalMute ? 'bg-red-500 text-white' : 'bg-slate-800 text-slate-300'
-                  }`}
-                >
-                  {state.settings.globalMute ? '🔇 Global Audio Muted' : '🔊 Global Audio ON'}
-                </button>
-                <button
-                  onClick={() => syncState((p) => ({ ...p, settings: { ...p.settings, timeoutActive: !p.settings.timeoutActive } }))}
-                  className="px-3 py-2.5 rounded-xl bg-amber-500/20 border border-amber-500 text-amber-300 font-bold"
-                >
-                  {state.settings.timeoutActive ? '▶ End Timeout' : '⏸ Strategic Timeout'}
+                  <Share2 className="w-4 h-4" /> {copiedInvite ? 'Copied Link & All PINs!' : 'Copy Invite Link & All PINs'}
                 </button>
               </div>
 
-              {/* CSV Player Upload */}
-              <div className="p-3 rounded-xl bg-slate-950/70 border border-dashed border-slate-700">
-                <label className="font-bold text-slate-300 flex items-center gap-2 cursor-pointer">
-                  <Upload className="w-4 h-4 text-amber-400" /> Upload Player CSV (Name, Role, Country, BasePrice, Rating, Set)
-                  <input type="file" accept=".csv" onChange={handleCSVUpload} className="hidden" />
-                </label>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-slate-800 text-slate-400">
+                      <th className="py-2">Logo</th>
+                      <th>Team Name</th>
+                      <th>Short</th>
+                      <th>Owners / Co-Owners (Comma separated)</th>
+                      <th>Purse (Cr)</th>
+                      <th>Team PIN</th>
+                      <th>Action</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {state.teams.map((t) => (
+                      <tr key={t.id} className="border-b border-slate-800/60">
+                        <td className="py-2 pr-2">
+                          <input
+                            type="text"
+                            value={t.logo}
+                            onChange={(e) => syncState((p) => ({
+                              ...p,
+                              teams: p.teams.map((tm) => tm.id === t.id ? { ...tm, logo: e.target.value } : tm)
+                            }))}
+                            className="w-10 p-1.5 rounded bg-slate-800 text-center"
+                          />
+                        </td>
+                        <td className="pr-2">
+                          <input
+                            type="text"
+                            value={t.name}
+                            onChange={(e) => syncState((p) => ({
+                              ...p,
+                              teams: p.teams.map((tm) => tm.id === t.id ? { ...tm, name: e.target.value } : tm)
+                            }))}
+                            className="w-full min-w-[140px] p-1.5 rounded bg-slate-800"
+                          />
+                        </td>
+                        <td className="pr-2">
+                          <input
+                            type="text"
+                            value={t.short}
+                            onChange={(e) => syncState((p) => ({
+                              ...p,
+                              teams: p.teams.map((tm) => tm.id === t.id ? { ...tm, short: e.target.value.toUpperCase() } : tm)
+                            }))}
+                            className="w-16 p-1.5 rounded bg-slate-800 font-bold"
+                          />
+                        </td>
+                        <td className="pr-2">
+                          <input
+                            type="text"
+                            value={t.owners.join(', ')}
+                            onChange={(e) => {
+                              const arr = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
+                              syncState((p) => ({
+                                ...p,
+                                teams: p.teams.map((tm) => tm.id === t.id ? { ...tm, owners: arr.length ? arr : ['Owner'], primaryOwner: arr[0] || 'Owner' } : tm)
+                              }));
+                            }}
+                            className="w-full min-w-[150px] p-1.5 rounded bg-slate-800"
+                          />
+                        </td>
+                        <td className="pr-2">
+                          <input
+                            type="number"
+                            step="0.5"
+                            value={t.purse}
+                            onChange={(e) => syncState((p) => ({
+                              ...p,
+                              teams: p.teams.map((tm) => tm.id === t.id ? { ...tm, purse: Number(e.target.value) } : tm)
+                            }))}
+                            className="w-20 p-1.5 rounded bg-slate-800 text-amber-300 font-bold"
+                          />
+                        </td>
+                        <td className="pr-2">
+                          <input
+                            type="text"
+                            value={t.pin}
+                            onChange={(e) => syncState((p) => ({
+                              ...p,
+                              teams: p.teams.map((tm) => tm.id === t.id ? { ...tm, pin: e.target.value } : tm)
+                            }))}
+                            className="w-20 p-1.5 rounded bg-slate-800 text-emerald-300 font-bold"
+                          />
+                        </td>
+                        <td>
+                          <button
+                            onClick={() => {
+                              if (state.teams.length <= 2) return alert('Minimum 2 teams required!');
+                              if (!window.confirm(`Remove ${t.name}?`)) return;
+                              syncState((p) => ({ ...p, teams: p.teams.filter((tm) => tm.id !== t.id) }));
+                            }}
+                            className="p-1.5 rounded bg-red-500/20 text-red-300 hover:bg-red-500/30"
+                            title="Delete Team"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
 
-              {/* One-Click Reset Test Data */}
-              <div className="pt-2 border-t border-slate-800">
-                <button
-                  onClick={() => {
-                    if (!window.confirm('Reset all team purses & mark all players UPCOMING? (Player list & logos will stay)')) return;
-                    syncState((prev) => ({
-                      ...prev,
-                      teams: prev.teams.map((t) => ({ ...t, purse: prev.settings.maxPurse })),
-                      players: prev.players.map((p) => ({ ...p, status: 'UPCOMING', soldTo: null, soldPrice: 0 })),
-                      auction: { ...INITIAL_STATE.auction, currentPlayerId: prev.players[0]?.id || 'p1' },
-                      trades: []
-                    }));
-                  }}
-                  className="px-4 py-2 rounded-xl bg-red-500/20 border border-red-500/50 text-red-300 font-bold"
-                >
-                  🔄 Reset / Clear Test Data (Start Fresh Auction)
+              {/* Add New Franchise Form */}
+              <form onSubmit={handleAddTeam} className="pt-3 border-t border-slate-800 grid sm:grid-cols-6 gap-2 items-end">
+                <div>
+                  <label className="text-slate-400">New Team Name</label>
+                  <input type="text" placeholder="e.g., Kochi Tuskers" value={newTeamName} onChange={(e) => setNewTeamName(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800" required />
+                </div>
+                <div>
+                  <label className="text-slate-400">Short Name</label>
+                  <input type="text" placeholder="KTK" value={newTeamShort} onChange={(e) => setNewTeamShort(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800" required />
+                </div>
+                <div>
+                  <label className="text-slate-400">Owners (Comma sep)</label>
+                  <input type="text" placeholder="Arun, Bala" value={newTeamOwners} onChange={(e) => setNewTeamOwners(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800" />
+                </div>
+                <div>
+                  <label className="text-slate-400">Team PIN</label>
+                  <input type="text" value={newTeamPin} onChange={(e) => setNewTeamPin(e.target.value)} className="w-full mt-1 p-2 rounded-lg bg-slate-800" />
+                </div>
+                <div>
+                  <label className="text-slate-400">Emoji / Color</label>
+                  <div className="flex gap-1 mt-1">
+                    <input type="text" value={newTeamLogo} onChange={(e) => setNewTeamLogo(e.target.value)} className="w-12 p-2 rounded-lg bg-slate-800 text-center" />
+                    <input type="color" value={newTeamColor} onChange={(e) => setNewTeamColor(e.target.value)} className="w-12 h-9 rounded bg-slate-800" />
+                  </div>
+                </div>
+                <button type="submit" className="py-2 px-3 rounded-lg bg-amber-500 text-slate-950 font-black flex items-center justify-center gap-1">
+                  <Plus className="w-4 h-4" /> Add Team
                 </button>
+              </form>
+            </div>
+
+            {/* ROW 3: ADD PLAYERS (DIRECT FORM + CSV) & BRANDING */}
+            <div className="grid lg:grid-cols-2 gap-6">
+              {/* Direct Add Player + CSV */}
+              <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
+                <h3 className="text-base font-black text-emerald-400 flex items-center gap-2">
+                  <UserPlus className="w-4 h-4" /> Add Players to Auction Pool
+                </h3>
+                <form onSubmit={handleAddSinglePlayer} className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <input type="text" placeholder="Player Name (e.g. Gokul)" value={newPName} onChange={(e) => setNewPName(e.target.value)} className="col-span-2 p-2 rounded-lg bg-slate-800" required />
+                  <select value={newPRole} onChange={(e) => setNewPRole(e.target.value)} className="p-2 rounded-lg bg-slate-800">
+                    <option value="BAT">BAT</option>
+                    <option value="BOWL">BOWL</option>
+                    <option value="AR">AR</option>
+                    <option value="WK">WK</option>
+                  </select>
+                  <input type="text" placeholder="Country (IND/AUS)" value={newPCountry} onChange={(e) => setNewPCountry(e.target.value)} className="p-2 rounded-lg bg-slate-800" />
+                  <input type="number" step="0.2" placeholder="Base Price (Cr)" value={newPBase} onChange={(e) => setNewPBase(e.target.value)} className="p-2 rounded-lg bg-slate-800" />
+                  <input type="text" placeholder="Set Name" value={newPSet} onChange={(e) => setNewPSet(e.target.value)} className="p-2 rounded-lg bg-slate-800" />
+                  <button type="submit" className="col-span-2 sm:col-span-3 py-2.5 rounded-lg bg-emerald-500 text-slate-950 font-black">
+                    + Add Player to Pool
+                  </button>
+                </form>
+
+                <div className="p-3 rounded-xl bg-slate-950/70 border border-dashed border-slate-700">
+                  <label className="font-bold text-slate-300 flex items-center gap-2 cursor-pointer">
+                    <Upload className="w-4 h-4 text-amber-400" /> Bulk Upload Player CSV (Name, Role, Country, BasePrice, Rating, Set)
+                    <input type="file" accept=".csv" onChange={handleCSVUpload} className="hidden" />
+                  </label>
+                </div>
+              </div>
+
+              {/* Event Header, Footer & Reset */}
+              <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
+                <h3 className="text-base font-black text-amber-400">🎨 Event Header, Footer & Reset</h3>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="text-slate-400">Event Title</label>
+                    <input type="text" value={state.branding.eventTitle} onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, eventTitle: e.target.value } }))} className="w-full mt-1 p-2 rounded-lg bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="text-slate-400">Subtitle</label>
+                    <input type="text" value={state.branding.subtitle} onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, subtitle: e.target.value } }))} className="w-full mt-1 p-2 rounded-lg bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="text-slate-400">Hosted By (Footer)</label>
+                    <input type="text" value={state.branding.hostedBy} onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, hostedBy: e.target.value } }))} className="w-full mt-1 p-2 rounded-lg bg-slate-800" />
+                  </div>
+                  <div>
+                    <label className="text-slate-400">Contact / Social (Footer)</label>
+                    <input type="text" value={state.branding.contactInfo} onChange={(e) => syncState((p) => ({ ...p, branding: { ...p.branding, contactInfo: e.target.value } }))} className="w-full mt-1 p-2 rounded-lg bg-slate-800" />
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    onClick={() => {
+                      if (!window.confirm('Reset all team purses & mark all players UPCOMING?')) return;
+                      syncState((prev) => ({
+                        ...prev,
+                        teams: prev.teams.map((t) => ({ ...t, purse: prev.settings.maxPurse })),
+                        players: prev.players.map((p) => ({ ...p, status: 'UPCOMING', soldTo: null, soldPrice: 0 })),
+                        auction: { ...INITIAL_STATE.auction, currentPlayerId: prev.players[0]?.id || 'p1' },
+                        trades: []
+                      }));
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-red-500/20 border border-red-500/50 text-red-300 font-bold"
+                  >
+                    🔄 Reset / Clear Test Data (Start Fresh Auction)
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         )}
       </main>
 
-      {/* BOTTOM CUSTOM HOST FOOTER */}
       <footer className="max-w-7xl w-full mx-auto px-4 pt-4">
         <div className={`rounded-xl bg-slate-900/70 border border-slate-800/80 text-center text-slate-400 ${compactView ? 'py-1.5 text-[11px]' : 'py-3 text-xs'}`}>
           <span className="font-semibold text-slate-300">{state.branding.hostedBy}</span>
