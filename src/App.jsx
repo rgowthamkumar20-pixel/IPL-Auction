@@ -11,15 +11,22 @@ import {
 // ==========================================
 // FIREBASE CONFIGURATION (Replace with yours)
 // ==========================================
+
+
+// Your web app's Firebase configuration
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
 const firebaseConfig = {
-  apiKey: "YOUR_API_KEY",
-  authDomain: "YOUR_PROJECT.firebaseapp.com",
-  databaseURL: "https://YOUR_PROJECT-default-rtdb.firebaseio.com",
-  projectId: "YOUR_PROJECT",
-  storageBucket: "YOUR_PROJECT.appspot.com",
-  messagingSenderId: "000000000000",
-  appId: "1:000000000000:web:000000000000"
+  apiKey: "AIzaSyDyazz4ixaxCBhix4udy8DpEba8eNfzfYA",
+  authDomain: "ipl-auction-6830e.firebaseapp.com",
+  databaseURL: "https://ipl-auction-6830e-default-rtdb.firebaseio.com",
+  projectId: "ipl-auction-6830e",
+  storageBucket: "ipl-auction-6830e.firebasestorage.app",
+  messagingSenderId: "398570842381",
+  appId: "1:398570842381:web:6419ae5b5bc869f385e844",
+  measurementId: "G-ER8X8Q426X"
 };
+
+
 
 let db = null;
 const isFirebaseConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
