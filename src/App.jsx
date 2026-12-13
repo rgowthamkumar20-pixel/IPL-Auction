@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { initializeApp, getApps } from 'firebase/app';
 import { getDatabase, ref, onValue, set } from 'firebase/database';
 import {
@@ -8,7 +8,7 @@ import {
 } from 'lucide-react';
 
 // ==========================================
-// FIREBASE CONFIGURATION (Already Connected)
+// FIREBASE CONFIGURATION (Connected)
 // ==========================================
 const firebaseConfig = {
   apiKey: "AIzaSyDya774ixaxCBhix4udyRDpEba8eNfzfYA",
@@ -22,14 +22,11 @@ const firebaseConfig = {
 };
 
 let db = null;
-const isFirebaseConfigured = firebaseConfig.apiKey && firebaseConfig.apiKey !== "YOUR_API_KEY";
-if (isFirebaseConfigured) {
-  try {
-    const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
-    db = getDatabase(app);
-  } catch (e) {
-    console.warn("Firebase fallback to local sync:", e);
-  }
+try {
+  const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
+  db = getDatabase(app);
+} catch (e) {
+  console.warn("Firebase fallback:", e);
 }
 
 // ==========================================
@@ -151,13 +148,48 @@ const INITIAL_STATE = {
   submissions: {}
 };
 
-// ==========================================
-// MAIN APPLICATION COMPONENT
-// ==========================================
+// Normalize Firebase Data so Arrays Never Crash UI
+const normalizeState = (raw) => {
+  const safe = { ...INITIAL_STATE, ...(raw || {}) };
+  safe.branding = { ...INITIAL_STATE.branding, ...(raw?.branding || {}) };
+  safe.pins = { ...INITIAL_STATE.pins, ...(raw?.pins || {}) };
+  safe.settings = { ...INITIAL_STATE.settings, ...(raw?.settings || {}) };
+  safe.auction = {
+    ...INITIAL_STATE.auction,
+    ...(raw?.auction || {}),
+    skippedTeams: Array.isArray(raw?.auction?.skippedTeams) ? raw.auction.skippedTeams : [],
+    lastDeals: Array.isArray(raw?.auction?.lastDeals) ? raw.auction.lastDeals : []
+  };
+  const rawTeams = Array.isArray(raw?.teams) ? raw.teams : DEFAULT_TEAMS;
+  safe.teams = rawTeams.map((t, idx) => ({
+    ...DEFAULT_TEAMS[idx % DEFAULT_TEAMS.length],
+    ...t,
+    owners: Array.isArray(t?.owners) && t.owners.length > 0 ? t.owners : [t?.primaryOwner || `Owner ${idx + 1}`],
+    purse: Number(t?.purse ?? 100)
+  }));
+  const rawPlayers = Array.isArray(raw?.players) ? raw.players : INITIAL_PLAYERS;
+  safe.players = rawPlayers.map((p, idx) => ({
+    ...INITIAL_PLAYERS[0],
+    ...p,
+    id: p?.id || `pl_${idx}`,
+    basePrice: Number(p?.basePrice ?? 1.0),
+    soldPrice: Number(p?.soldPrice ?? 0),
+    nominatedBy: Array.isArray(p?.nominatedBy) ? p.nominatedBy : []
+  }));
+  safe.trades = Array.isArray(raw?.trades) ? raw.trades : [];
+  safe.chat = Array.isArray(raw?.chat) ? raw.chat : INITIAL_STATE.chat;
+  safe.timeline = Array.isArray(raw?.timeline) ? raw.timeline : INITIAL_STATE.timeline;
+  return safe;
+};
+
 export default function App() {
   const [state, setState] = useState(() => {
-    const saved = localStorage.getItem('ipl_auction_studio_v2');
-    return saved ? { ...INITIAL_STATE, ...JSON.parse(saved) } : INITIAL_STATE;
+    try {
+      const saved = localStorage.getItem('ipl_auction_studio_v3');
+      return saved ? normalizeState(JSON.parse(saved)) : INITIAL_STATE;
+    } catch {
+      return INITIAL_STATE;
+    }
   });
 
   const [role, setRole] = useState(null);
@@ -175,12 +207,9 @@ export default function App() {
   const [searchQuery, setSearchQuery] = useState('');
   const [roleFilter, setRoleFilter] = useState('ALL');
 
-  // Spin Wheel State
   const [wheelNames, setWheelNames] = useState('Gowtham, Arun, Karthik, Vijay, Praveen, Sanjay, Deepak, Manoj, Suresh, Bala');
   const [spinning, setSpinning] = useState(false);
-  const [wheelResult, setWheelResult] = useState([]);
 
-  // Admin: Add New Team State
   const [newTeamName, setNewTeamName] = useState('');
   const [newTeamShort, setNewTeamShort] = useState('');
   const [newTeamLogo, setNewTeamLogo] = useState('🔥');
@@ -188,7 +217,6 @@ export default function App() {
   const [newTeamPin, setNewTeamPin] = useState('1011');
   const [newTeamOwners, setNewTeamOwners] = useState('New Owner');
 
-  // Admin: Add Single Player State
   const [newPName, setNewPName] = useState('');
   const [newPRole, setNewPRole] = useState('BAT');
   const [newPCountry, setNewPCountry] = useState('IND');
@@ -196,7 +224,6 @@ export default function App() {
   const [newPRating, setNewPRating] = useState(4);
   const [newPSet, setNewPSet] = useState('Custom Set');
 
-  // Trade State
   const [tradeFromTeam, setTradeFromTeam] = useState('csk');
   const [tradeToTeam, setTradeToTeam] = useState('mi');
   const [tradeType, setTradeType] = useState('PLAYER_CASH');
@@ -204,18 +231,17 @@ export default function App() {
   const [tradePlayerIn, setTradePlayerIn] = useState('');
   const [tradeCashAmount, setTradeCashAmount] = useState(4);
 
-  // Squad Builder State
   const [selectedXI, setSelectedXI] = useState([]);
   const [selectedSubs, setSelectedSubs] = useState([]);
   const [copiedInvite, setCopiedInvite] = useState(false);
 
   const isMuted = state.settings.globalMute || localMute;
 
-  // Sync State Helper (Firebase + LocalStorage)
   const syncState = (updater) => {
     setState((prev) => {
-      const next = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
-      localStorage.setItem('ipl_auction_studio_v2', JSON.stringify(next));
+      const rawNext = typeof updater === 'function' ? updater(prev) : { ...prev, ...updater };
+      const next = normalizeState(rawNext);
+      localStorage.setItem('ipl_auction_studio_v3', JSON.stringify(next));
       if (db) {
         set(ref(db, 'auctionStudio'), next).catch(() => {});
       }
@@ -223,30 +249,18 @@ export default function App() {
     });
   };
 
-  // Listen to Firebase Realtime Database
   useEffect(() => {
     if (!db) return;
     const studioRef = ref(db, 'auctionStudio');
     const unsub = onValue(studioRef, (snapshot) => {
       const val = snapshot.val();
       if (val) {
-        setState((prev) => ({
-          ...INITIAL_STATE,
-          ...val,
-          pins: val.pins || prev.pins,
-          branding: val.branding || prev.branding,
-          settings: { ...INITIAL_STATE.settings, ...(val.settings || {}) },
-          teams: val.teams || prev.teams,
-          players: val.players || prev.players,
-          chat: val.chat || prev.chat,
-          trades: val.trades || []
-        }));
+        setState(normalizeState(val));
       }
     });
     return () => unsub();
   }, []);
 
-  // Countdown Timer & Last-5-Seconds Beep Engine
   useEffect(() => {
     if (!state.auction.timerRunning || state.settings.timeoutActive) return;
     const interval = setInterval(() => {
@@ -257,15 +271,9 @@ export default function App() {
           playBeepSound(prev.settings.globalMute || localMute);
         }
         if (nextTime <= 0) {
-          return {
-            ...prev,
-            auction: { ...prev.auction, timer: 0, timerRunning: false }
-          };
+          return { ...prev, auction: { ...prev.auction, timer: 0, timerRunning: false } };
         }
-        return {
-          ...prev,
-          auction: { ...prev.auction, timer: nextTime }
-        };
+        return { ...prev, auction: { ...prev.auction, timer: nextTime } };
       });
     }, 1000);
     return () => clearInterval(interval);
@@ -284,9 +292,6 @@ export default function App() {
     return 0.5;
   };
 
-  // ==========================================
-  // LOGIN HANDLER (Clean & Secret PINs)
-  // ==========================================
   const handleLogin = (selectedRole) => {
     setLoginError('');
     if (selectedRole === 'SPECTATOR') {
@@ -294,7 +299,7 @@ export default function App() {
       return;
     }
     if (selectedRole === 'ADMIN') {
-      if (pinInput === state.pins.admin) {
+      if (pinInput === String(state.pins.admin)) {
         setRole('ADMIN');
         setPinInput('');
       } else {
@@ -303,7 +308,7 @@ export default function App() {
       return;
     }
     if (selectedRole === 'AUCTIONEER') {
-      if (pinInput === state.pins.auctioneer) {
+      if (pinInput === String(state.pins.auctioneer)) {
         setRole('AUCTIONEER');
         setPinInput('');
       } else {
@@ -313,12 +318,11 @@ export default function App() {
     }
     if (selectedRole === 'TEAM') {
       const team = state.teams.find((t) => t.id === selectedTeamForLogin);
-      if (team && pinInput === team.pin) {
+      if (team && pinInput === String(team.pin)) {
         const enteredName = myOwnerName.trim() || team.owners[0] || 'Co-Owner';
         setRole('TEAM');
         setMyTeamId(team.id);
         setMyOwnerName(enteredName);
-        // Automatically register co-owner name if not already in list
         if (!team.owners.includes(enteredName)) {
           syncState((prev) => ({
             ...prev,
@@ -334,9 +338,6 @@ export default function App() {
     }
   };
 
-  // ==========================================
-  // AUCTION STAGE ACTIONS
-  // ==========================================
   const bringPlayerToStage = (player) => {
     const duration = state.settings.turboMode ? 8 : state.settings.timerDuration;
     playHammerSound(isMuted);
@@ -408,6 +409,7 @@ export default function App() {
   const markSold = (overrideSkipped = null) => {
     if (!currentPlayer || !state.auction.highestBidder) return;
     const buyer = state.teams.find((t) => t.id === state.auction.highestBidder);
+    if (!buyer) return;
     const finalPrice = state.auction.currentBid;
 
     playHammerSound(isMuted);
@@ -494,9 +496,6 @@ export default function App() {
     }));
   };
 
-  // ==========================================
-  // ADMIN: ADD PLAYER & CSV IMPORT
-  // ==========================================
   const handleAddSinglePlayer = (e) => {
     e.preventDefault();
     if (!newPName.trim()) return;
@@ -557,9 +556,6 @@ export default function App() {
     reader.readAsText(file);
   };
 
-  // ==========================================
-  // ADMIN: ADD NEW FRANCHISE TEAM
-  // ==========================================
   const handleAddTeam = (e) => {
     e.preventDefault();
     if (!newTeamName.trim() || !newTeamShort.trim()) return;
@@ -581,16 +577,12 @@ export default function App() {
     alert(`${teamObj.name} (${teamObj.short}) Added!`);
   };
 
-  // ==========================================
-  // SPIN THE WHEEL ALLOCATOR (SUPPORTS CO-OWNERS)
-  // ==========================================
   const runSpinWheel = () => {
     const names = wheelNames.split(',').map((n) => n.trim()).filter(Boolean);
     if (names.length === 0 || state.teams.length === 0) return;
     setSpinning(true);
     setTimeout(() => {
       const shuffled = [...names].sort(() => Math.random() - 0.5);
-      // Group participants evenly across all active teams (supports 1, 2, or 3+ Co-Owners per team)
       const buckets = state.teams.map(() => []);
       shuffled.forEach((person, idx) => {
         buckets[idx % state.teams.length].push(person);
@@ -606,14 +598,10 @@ export default function App() {
       });
 
       syncState((prev) => ({ ...prev, teams: updatedTeams }));
-      setWheelResult(updatedTeams);
       setSpinning(false);
-    }, 1500);
+    }, 1200);
   };
 
-  // ==========================================
-  // TRADE EXECUTION ENGINE
-  // ==========================================
   const executeTrade = () => {
     if (tradeFromTeam === tradeToTeam) return alert('Select two different teams!');
     const teamA = state.teams.find((t) => t.id === tradeFromTeam);
@@ -622,6 +610,7 @@ export default function App() {
     const pIn = state.players.find((p) => p.id === tradePlayerIn);
     const cash = Number(tradeCashAmount) || 0;
 
+    if (!teamA || !teamB) return;
     if (tradeType === 'ALL_CASH' && !pOut) return alert('Select a player to trade!');
     if (tradeType === 'PLAYER_SWAP' && (!pOut || !pIn)) return alert('Select both players to swap!');
     if (tradeType === 'PLAYER_CASH' && (!pOut || !pIn)) return alert('Select both players for Player + Cash deal!');
@@ -661,9 +650,6 @@ export default function App() {
     alert('Trade Completed & Purses Updated!');
   };
 
-  // ==========================================
-  // CHAT & INVITE HELPERS
-  // ==========================================
   const sendChatMessage = (e) => {
     e.preventDefault();
     if (!chatInput.trim() || role === 'SPECTATOR') return;
@@ -686,7 +672,7 @@ export default function App() {
       `🏆 *${state.branding.eventTitle}*`,
       `🔗 Join Live Link: ${url}`,
       `🎙️ Auctioneer PIN: ${state.pins.auctioneer}`,
-      ...state.teams.map((t) => `${t.logo} ${t.short} (${t.owners.join(', ')}): PIN *${t.pin}*`)
+      ...state.teams.map((t) => `${t.logo} ${t.short} (${(t.owners || []).join(', ')}): PIN *${t.pin}*`)
     ];
     navigator.clipboard.writeText(lines.join('\n'));
     setCopiedInvite(true);
@@ -708,7 +694,7 @@ export default function App() {
   };
 
   // ==========================================
-  // ENTRY / ROLE GATEWAY SCREEN (PINs Hidden)
+  // ENTRY / ROLE GATEWAY SCREEN
   // ==========================================
   if (!role) {
     return (
@@ -722,7 +708,6 @@ export default function App() {
         </header>
 
         <main className="max-w-4xl w-full mx-auto my-8 grid md:grid-cols-2 gap-6">
-          {/* Team Owner Login */}
           <div className="p-6 rounded-2xl bg-slate-900/80 backdrop-blur border border-amber-500/30 shadow-lg">
             <div className="flex items-center gap-2 text-amber-400 font-bold text-lg mb-4">
               <Trophy className="w-5 h-5" /> Franchise Team Owner
@@ -751,7 +736,7 @@ export default function App() {
                 />
               </div>
               <div>
-                <label className="text-xs text-slate-400">4-Digit Team PIN</label>
+                <label className="text-xs text-slate-400">Team Secret PIN</label>
                 <input
                   type="password"
                   maxLength={6}
@@ -770,7 +755,6 @@ export default function App() {
             </div>
           </div>
 
-          {/* Admin, Auctioneer & Spectator */}
           <div className="p-6 rounded-2xl bg-slate-900/80 backdrop-blur border border-slate-700/70 flex flex-col justify-between space-y-4">
             <div>
               <div className="flex items-center gap-2 text-sky-400 font-bold text-lg mb-3">
@@ -891,7 +875,6 @@ export default function App() {
         </nav>
       </header>
 
-      {/* STRATEGIC TIMEOUT BANNER */}
       {state.settings.timeoutActive && (
         <div className="bg-amber-500/25 border-b border-amber-500 text-amber-200 px-4 py-3 text-center font-bold flex items-center justify-center gap-2">
           <Pause className="w-5 h-5 animate-pulse" /> {state.settings.timeoutReason} — Bidding Paused by Admin
@@ -899,9 +882,7 @@ export default function App() {
       )}
 
       <main className="max-w-7xl w-full mx-auto p-4 flex-1">
-        {/* ==========================================
-            TAB 1: LIVE AUCTION STAGE
-           ========================================== */}
+        {/* TAB 1: LIVE AUCTION STAGE */}
         {activeTab === 'STAGE' && (
           <div className="space-y-4">
             <div className="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-800 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -937,7 +918,7 @@ export default function App() {
                     <div className="flex flex-wrap justify-between items-start gap-4">
                       <div className="flex items-center gap-4">
                         <div className="w-20 h-20 rounded-2xl bg-slate-800 border border-amber-500/30 flex items-center justify-center text-3xl font-black">
-                          {currentPlayer.name.charAt(0)}
+                          {currentPlayer.name?.charAt(0) || 'P'}
                         </div>
                         <div>
                           <div className="flex items-center gap-2 flex-wrap">
@@ -947,7 +928,7 @@ export default function App() {
                                 ✈️ OVERSEAS ({currentPlayer.country})
                               </span>
                             )}
-                            <span className="text-amber-400 text-xs">{'⭐'.repeat(currentPlayer.rating)}</span>
+                            <span className="text-amber-400 text-xs">{'⭐'.repeat(Math.min(5, currentPlayer.rating || 4))}</span>
                           </div>
                           <h2 className="text-2xl md:text-3xl font-black mt-1">{currentPlayer.name}</h2>
                           <p className="text-xs text-slate-400">Base Price: ₹{currentPlayer.basePrice} Cr</p>
@@ -968,7 +949,7 @@ export default function App() {
                       <div>
                         <div className="text-xs text-slate-400 uppercase">Current Bid</div>
                         <div className="text-3xl md:text-4xl font-black text-amber-400">
-                          ₹ {state.auction.currentBid.toFixed(2)} Cr
+                          ₹ {Number(state.auction.currentBid || 0).toFixed(2)} Cr
                         </div>
                       </div>
                       <div className="text-right">
@@ -1063,13 +1044,13 @@ export default function App() {
                   </div>
                 )}
 
-                {/* Team Purse Grid */}
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
                   {state.teams.map((t) => {
                     const squad = state.players.filter((p) => p.soldTo === t.id);
                     const osCount = squad.filter((p) => p.overseas).length;
                     const isLowPurse = t.purse < 5;
                     const isSkipped = state.auction.skippedTeams.includes(t.id);
+                    const ownersText = (t.owners || []).join(', ');
                     return (
                       <div
                         key={t.id}
@@ -1081,14 +1062,14 @@ export default function App() {
                           {isSkipped && <span className="text-[10px] text-red-400">⏭️</span>}
                         </div>
                         <div className={`text-base font-black mt-1 ${isLowPurse ? 'text-red-400' : 'text-amber-400'}`}>
-                          ₹{t.purse.toFixed(2)}Cr
+                          ₹{Number(t.purse).toFixed(2)}Cr
                         </div>
                         <div className="flex justify-between text-[10px] text-slate-400 mt-1">
                           <span>Sq: {squad.length}/{state.settings.maxSquad}</span>
                           <span>✈️ {osCount}/{state.settings.maxOverseasSquad}</span>
                         </div>
-                        <div className="text-[10px] text-slate-400 truncate mt-1" title={t.owners.join(', ')}>
-                          👤 {t.owners.join(', ')}
+                        <div className="text-[10px] text-slate-400 truncate mt-1" title={ownersText}>
+                          👤 {ownersText}
                         </div>
                       </div>
                     );
@@ -1096,7 +1077,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* RIGHT: PLAYER POOL SEARCH & INTERNAL CHAT */}
               <div className="lg:col-span-5 space-y-4">
                 <div className="p-4 rounded-2xl bg-slate-900/90 border border-slate-800">
                   <div className="flex items-center gap-2 mb-3">
@@ -1127,7 +1107,7 @@ export default function App() {
                   <div className="max-h-64 overflow-y-auto space-y-1.5 pr-1">
                     {state.players
                       .filter((p) => {
-                        const matchName = p.name.toLowerCase().includes(searchQuery.toLowerCase());
+                        const matchName = (p.name || '').toLowerCase().includes(searchQuery.toLowerCase());
                         const matchRole = roleFilter === 'ALL' ? true : roleFilter === 'UNSOLD' ? p.status === 'UNSOLD' : p.role === roleFilter;
                         return matchName && matchRole;
                       })
@@ -1225,9 +1205,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ==========================================
-            TAB 2: SQUADS & PLAYING XI + IMPACT SUBS
-           ========================================== */}
+        {/* TAB 2: SQUADS & PLAYING XI */}
         {activeTab === 'SQUADS' && (
           <div className="space-y-6">
             {role === 'TEAM' && myTeam && (
@@ -1334,9 +1312,9 @@ export default function App() {
                     <div className="flex justify-between items-center pb-2 border-b border-slate-800">
                       <div>
                         <div className="font-black" style={{ color: t.color }}>{t.logo} {t.name}</div>
-                        <div className="text-[11px] text-slate-400">Owners: {t.owners.join(', ')}</div>
+                        <div className="text-[11px] text-slate-400">Owners: {(t.owners || []).join(', ')}</div>
                       </div>
-                      <div className="text-xs font-bold text-amber-400">₹{t.purse.toFixed(2)} Cr</div>
+                      <div className="text-xs font-bold text-amber-400">₹{Number(t.purse).toFixed(2)} Cr</div>
                     </div>
                     <div className="mt-3 space-y-1.5 max-h-60 overflow-y-auto text-xs">
                       {squad.map((p) => (
@@ -1354,9 +1332,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ==========================================
-            TAB 3: SPIN THE WHEEL & PRE/POST TRADE CENTER
-           ========================================== */}
+        {/* TAB 3: SPIN THE WHEEL & TRADE CENTER */}
         {activeTab === 'TRADE' && (
           <div className="grid lg:grid-cols-2 gap-6">
             <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-4">
@@ -1380,15 +1356,13 @@ export default function App() {
                 {spinning ? '🎡 SPINNING WHEEL...' : `🎡 SPIN & ASSIGN TO ${state.teams.length} TEAMS`}
               </button>
 
-              {(wheelResult.length > 0 || state.teams.length > 0) && (
-                <div className="grid grid-cols-2 gap-2 pt-2">
-                  {state.teams.map((t) => (
-                    <div key={t.id} className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs">
-                      <span className="font-bold text-amber-300">{t.logo} {t.short}:</span> {t.owners.join(', ')}
-                    </div>
-                  ))}
-                </div>
-              )}
+              <div className="grid grid-cols-2 gap-2 pt-2">
+                {state.teams.map((t) => (
+                  <div key={t.id} className="p-2.5 rounded-xl bg-slate-800/80 border border-slate-700 text-xs">
+                    <span className="font-bold text-amber-300">{t.logo} {t.short}:</span> {(t.owners || []).join(', ')}
+                  </div>
+                ))}
+              </div>
 
               <div className="pt-4 border-t border-slate-800">
                 <h4 className="text-xs font-black text-slate-300 uppercase mb-2">📅 30-Day League Schedule</h4>
@@ -1477,9 +1451,7 @@ export default function App() {
           </div>
         )}
 
-        {/* ==========================================
-            TAB 4: GAMIFICATION AWARDS & HEAD-TO-HEAD
-           ========================================== */}
+        {/* TAB 4: AWARDS & H2H */}
         {activeTab === 'AWARDS' && (
           <div className="space-y-6">
             <div className="grid sm:grid-cols-3 gap-4">
@@ -1496,7 +1468,7 @@ export default function App() {
               <div className="p-5 rounded-2xl bg-gradient-to-br from-sky-500/20 to-slate-900 border border-sky-500/40">
                 <div className="text-xs font-bold text-sky-300 uppercase">💰 Purse Strategist</div>
                 <div className="text-xl font-black mt-1">{purseSaver?.name}</div>
-                <div className="text-xs text-slate-400 mt-1">Remaining Purse: ₹{purseSaver?.purse.toFixed(2)} Cr</div>
+                <div className="text-xs text-slate-400 mt-1">Remaining Purse: ₹{Number(purseSaver?.purse || 0).toFixed(2)} Cr</div>
               </div>
             </div>
 
@@ -1516,15 +1488,15 @@ export default function App() {
                 <tbody>
                   {state.teams.map((t) => {
                     const sq = state.players.filter((p) => p.soldTo === t.id);
-                    const avgStar = sq.length ? (sq.reduce((acc, p) => acc + p.rating, 0) / sq.length).toFixed(1) : '0.0';
+                    const avgStar = sq.length ? (sq.reduce((acc, p) => acc + (p.rating || 4), 0) / sq.length).toFixed(1) : '0.0';
                     return (
                       <tr key={t.id} className="border-b border-slate-800/60">
                         <td className="py-2.5 font-bold">{t.logo} {t.name}</td>
-                        <td>{t.owners.join(', ')}</td>
+                        <td>{(t.owners || []).join(', ')}</td>
                         <td>{sq.length}</td>
                         <td>{sq.filter((p) => p.overseas).length}</td>
                         <td>⭐ {avgStar}</td>
-                        <td className="font-bold text-amber-400">₹{t.purse.toFixed(2)} Cr</td>
+                        <td className="font-bold text-amber-400">₹{Number(t.purse).toFixed(2)} Cr</td>
                       </tr>
                     );
                   })}
@@ -1534,19 +1506,15 @@ export default function App() {
           </div>
         )}
 
-        {/* ==========================================
-            TAB 5: COMPLETE ADMIN CONTROL PANEL
-           ========================================== */}
+        {/* TAB 5: ADMIN CONTROL PANEL */}
         {activeTab === 'ADMIN' && role === 'ADMIN' && (
           <div className="space-y-6 text-xs">
-            {/* ROW 1: SECRET PINS & STRATEGIC TIMEOUT */}
             <div className="grid lg:grid-cols-2 gap-6">
-              {/* Secret PIN Management */}
               <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-3">
                 <h3 className="text-base font-black text-amber-400 flex items-center gap-2">
                   <KeyRound className="w-4 h-4" /> Secret Security PINs (Admin & Auctioneer)
                 </h3>
-                <p className="text-slate-400">Change default PINs anytime. These are completely hidden on the Login screen.</p>
+                <p className="text-slate-400">Change default PINs anytime. These are hidden on the Login screen.</p>
                 <div className="grid grid-cols-2 gap-3">
                   <div>
                     <label className="text-slate-400">Admin Secret PIN</label>
@@ -1569,7 +1537,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Strategic Timeout & Quick Actions */}
               <div className="p-5 rounded-2xl bg-slate-900 border border-sky-500/30 space-y-3">
                 <h3 className="text-base font-black text-sky-400">⏸️ Strategic Timeout & Live Controls</h3>
                 <div>
@@ -1607,7 +1574,7 @@ export default function App() {
               </div>
             </div>
 
-            {/* ROW 2: MANAGE ALL FRANCHISES, PINs, CO-OWNERS & ADD NEW TEAM */}
+            {/* Franchise Teams Table */}
             <div className="p-5 rounded-2xl bg-slate-900 border border-amber-500/30 space-y-4">
               <div className="flex flex-wrap justify-between items-center gap-2">
                 <h3 className="text-base font-black text-amber-400 flex items-center gap-2">
@@ -1673,7 +1640,7 @@ export default function App() {
                         <td className="pr-2">
                           <input
                             type="text"
-                            value={t.owners.join(', ')}
+                            value={(t.owners || []).join(', ')}
                             onChange={(e) => {
                               const arr = e.target.value.split(',').map((s) => s.trim()).filter(Boolean);
                               syncState((p) => ({
@@ -1715,7 +1682,6 @@ export default function App() {
                               syncState((p) => ({ ...p, teams: p.teams.filter((tm) => tm.id !== t.id) }));
                             }}
                             className="p-1.5 rounded bg-red-500/20 text-red-300 hover:bg-red-500/30"
-                            title="Delete Team"
                           >
                             <Trash2 className="w-4 h-4" />
                           </button>
@@ -1726,7 +1692,6 @@ export default function App() {
                 </table>
               </div>
 
-              {/* Add New Franchise Form */}
               <form onSubmit={handleAddTeam} className="pt-3 border-t border-slate-800 grid sm:grid-cols-6 gap-2 items-end">
                 <div>
                   <label className="text-slate-400">New Team Name</label>
@@ -1757,9 +1722,7 @@ export default function App() {
               </form>
             </div>
 
-            {/* ROW 3: ADD PLAYERS (DIRECT FORM + CSV) & BRANDING */}
             <div className="grid lg:grid-cols-2 gap-6">
-              {/* Direct Add Player + CSV */}
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-4">
                 <h3 className="text-base font-black text-emerald-400 flex items-center gap-2">
                   <UserPlus className="w-4 h-4" /> Add Players to Auction Pool
@@ -1788,7 +1751,6 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Event Header, Footer & Reset */}
               <div className="p-5 rounded-2xl bg-slate-900 border border-slate-800 space-y-3">
                 <h3 className="text-base font-black text-amber-400">🎨 Event Header, Footer & Reset</h3>
                 <div className="grid grid-cols-2 gap-2">
